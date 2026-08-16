@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>개발자 웹앱 포털 & 도구 모음</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icon CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Card hover animation */
+        .card-hover-effect {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover-effect:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.08);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased bg-slate-50 text-slate-800">
+
+    <!-- Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-4">
+                <!-- Logo & Portal Title -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="resetFilters()">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-md">
+                        <i class="fa-solid fa-cubes"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-slate-900 leading-tight">개발자 웹앱 포털</h1>
+                        <p class="text-xs text-slate-500 font-medium">카테고리별 웹 도구 & 서비스 모음</p>
+                    </div>
+                </div>
+
+                <!-- Live Search Box -->
+                <div class="flex-1 max-w-md mx-2">
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                        </div>
+                        <input type="text" id="searchInput" oninput="handleSearch(this.value)" 
+                            placeholder="도구 이름, 설명, 키워드로 검색..." 
+                            class="w-full pl-10 pr-10 py-2 bg-slate-100/80 border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded-xl text-sm transition focus:outline-none focus:ring-2 focus:ring-blue-100">
+                        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <i class="fa-solid fa-circle-xmark text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Actions & Mode Switcher -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Favorites Filter Button -->
+                    <button id="favFilterBtn" onclick="toggleFavFilter()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 hover:bg-slate-100 text-slate-700 transition">
+                        <i class="fa-solid fa-star text-amber-400" id="favStarIcon"></i>
+                        <span class="hidden sm:inline">즐겨찾기</span>
+                    </button>
+
+                    <!-- Admin Auth Login / Logout Section -->
+                    <div id="authHeaderContainer" class="flex items-center gap-2">
+                        <!-- Rendered dynamically by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sticky Category Navigation Bar -->
+        <div class="border-t border-slate-100 bg-white/95 backdrop-blur-xs px-4 sm:px-6 lg:px-8 py-2 overflow-x-auto whitespace-nowrap scrollbar-none border-b">
+            <div class="max-w-7xl mx-auto flex items-center gap-2" id="categoryTabsNav">
+                <!-- Dynamically populated category pill buttons -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Admin Bar Header (Visible only when Admin Mode active) -->
+    <div id="adminBar" class="hidden bg-gradient-to-r from-slate-900 to-indigo-950 text-white py-2.5 px-4 sm:px-8 border-b border-indigo-800/50 shadow-inner">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-2 py-0.5 rounded text-[11px] uppercase tracking-wide">관리자 모드</span>
+                <span class="text-slate-300">카테고리 및 웹앱 URL 등록, 수정, 삭제, 순서 편집이 가능합니다.</span>
+                <span id="defaultPassNotice" class="hidden bg-rose-500/80 text-white text-[10px] px-2 py-0.5 rounded font-bold animate-pulse cursor-pointer" onclick="openChangeCredsModal()">⚠️ 초기 비밀번호 사용 중 - 변경 권장</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openChangeCredsModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-key text-amber-400"></i>
+                    <span>계정/비밀번호 변경</span>
+                </button>
+                <button onclick="openCategoryModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-folder-plus text-blue-400"></i>
+                    <span>+ 카테고리 추가</span>
+                </button>
+                <button onclick="openAppModal()" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>+ 웹앱 URL 등록</span>
+                </button>
+                <div class="h-4 w-px bg-slate-700 mx-1"></div>
+                <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg transition" title="데이터 백업">
+                    <i class="fa-solid fa-download"></i>
+                </button>
+                <button onclick="triggerImportJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg transition" title="데이터 복원">
+                    <i class="fa-solid fa-upload"></i>
+                </button>
+                <input type="file" id="importFileInput" onchange="importData(event)" class="hidden" accept=".json">
+                <button onclick="resetToDefaultData()" class="bg-slate-800 hover:bg-rose-900/60 hover:text-rose-200 text-slate-400 px-2.5 py-1.5 rounded-lg transition" title="초기화">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Stats Bar & Mode Indicator Header -->
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-50 text-blue-600 p-2.5 rounded-xl text-lg">
+                    <i class="fa-solid fa-grip"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="font-bold text-slate-800 text-base" id="portalViewTitle">전체 웹앱 포털 목록</h2>
+                        <span id="activeFilterBadge" class="hidden bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full font-medium">필터 적용됨</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5" id="portalStatsText">등록된 총 3개 카테고리 / 21개 도구 제공 중</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs">
+                <span class="text-slate-500">현재 모드:</span>
+                <span id="currentRoleBadge" class="font-medium text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">일반 사용자</span>
+            </div>
+        </div>
+
+        <!-- No Results / Empty State Alert -->
+        <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300 p-8 my-4">
+            <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800 mb-1">검색된 웹앱 도구가 없습니다</h3>
+            <p class="text-xs text-slate-500 mb-4 max-w-md mx-auto">입력하신 검색어 또는 필터 조건에 부합하는 웹앱 도구를 찾을 수 없습니다.</p>
+            <button onclick="resetFilters()" class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 transition">
+                전체 목록으로 보기
+            </button>
+        </div>
+
+        <!-- Dynamic Category Containers -->
+        <div id="categoryGridContainer" class="space-y-6">
+            <!-- Rendered by JavaScript -->
+        </div>
+    </main>
+
+    <!-- Modal: Add / Edit Web App URL -->
+    <div id="appModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-sm font-bold">
+                        <i class="fa-solid fa-link"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-base" id="appModalTitle">새 웹앱 URL 등록</h3>
+                </div>
+                <button onclick="closeAppModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="appForm" onsubmit="saveApp(event)" class="space-y-4">
+                <input type="hidden" id="appId">
+
+                <!-- Category Selector -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">카테고리 선택 <span class="text-rose-500">*</span></label>
+                    <select id="appCategory" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <!-- Web App Title -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">웹앱 이름 (도구명) <span class="text-rose-500">*</span></label>
+                    <input type="text" id="appTitle" required placeholder="예: CSV to JSON 변환기" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Target URL -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">웹앱 접속 URL <span class="text-rose-500">*</span></label>
+                    <input type="url" id="appUrl" required placeholder="https://example.com/tool" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs">
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">간략한 설명</label>
+                    <textarea id="appDesc" rows="2" placeholder="도구에 대한 간단한 설명을 입력하세요." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                </div>
+
+                <!-- Icon Choice & Color -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">아이콘 선택 (FontAwesome)</label>
+                        <select id="appIcon" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+                            <option value="fa-code">💻 코드 (fa-code)</option>
+                            <option value="fa-file-code">📄 파일 코드 (fa-file-code)</option>
+                            <option value="fa-database">🗄️ 데이터베이스 (fa-database)</option>
+                            <option value="fa-file-lines">📝 문서 (fa-file-lines)</option>
+                            <option value="fa-font">🔤 텍스트 (fa-font)</option>
+                            <option value="fa-wand-magic-sparkles">🪄 AI/생성기 (fa-wand-magic-sparkles)</option>
+                            <option value="fa-robot">🤖 로봇/자동화 (fa-robot)</option>
+                            <option value="fa-square-check">✅ 검증/체크 (fa-square-check)</option>
+                            <option value="fa-globe">🌐 웹/네트워크 (fa-globe)</option>
+                            <option value="fa-bullhorn">📢 마케팅 (fa-bullhorn)</option>
+                            <option value="fa-chart-line">📈 분석/SEO (fa-chart-line)</option>
+                            <option value="fa-gears">⚙️ 설정/도구 (fa-gears)</option>
+                            <option value="fa-link">🔗 링크 (fa-link)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">아이콘 색상 테마</label>
+                        <select id="appColor" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+                            <option value="text-blue-600">파랑 (Blue)</option>
+                            <option value="text-indigo-600">인디고 (Indigo)</option>
+                            <option value="text-violet-600">보라 (Violet)</option>
+                            <option value="text-emerald-600">초록 (Emerald)</option>
+                            <option value="text-amber-600">주황 (Amber)</option>
+                            <option value="text-rose-600">빨강 (Rose)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeAppModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-200 transition">취소</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i>
+                        <span>저장하기</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Category Management Modal -->
+    <div id="categoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center text-sm font-bold">
+                        <i class="fa-solid fa-folder"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-base" id="categoryModalTitle">카테고리 관리</h3>
+                </div>
+                <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="categoryForm" onsubmit="saveCategory(event)" class="space-y-4">
+                <input type="hidden" id="categoryId">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">카테고리명 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="categoryTitle" required placeholder="예: AI & 자동화 도구" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">아이콘 선택 (FontAwesome)</label>
+                    <select id="categoryIcon" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
+                        <option value="fa-solid fa-code">💻 개발자 변환 (fa-code)</option>
+                        <option value="fa-solid fa-file-signature">📝 텍스트/문서 (fa-file-signature)</option>
+                        <option value="fa-solid fa-magnifying-glass-location">🔍 SEO/마케팅 (fa-magnifying-glass-location)</option>
+                        <option value="fa-solid fa-wand-magic-sparkles">🪄 AI & 생성기 (fa-wand-magic-sparkles)</option>
+                        <option value="fa-solid fa-database">🗄️ 데이터베이스 (fa-database)</option>
+                        <option value="fa-solid fa-cloud">☁️ 인프라/클라우드 (fa-cloud)</option>
+                        <option value="fa-solid fa-gears">⚙️ 유틸리티 (fa-gears)</option>
+                    </select>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeCategoryModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-200 transition">취소</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl hover:bg-indigo-700 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i>
+                        <span>저장하기</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Enhanced Admin Authentication & Login -->
+    <div id="adminAuthModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative">
+            <button onclick="closeAdminAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-base">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-3 text-xl shadow-sm">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <h3 class="font-extrabold text-slate-900 text-lg text-center mb-1">관리자 로그인</h3>
+            <p class="text-xs text-slate-500 text-center mb-4">관리자 권한으로 포털 도구 및 카테고리를 편집합니다.</p>
+
+            <!-- Test Credentials Info Box -->
+            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-2.5 mb-4 text-xs text-amber-900 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-key text-amber-600"></i>
+                    <div>
+                        <span class="font-bold">계정 정보:</span> <span id="adminAuthCredsHint">admin / 1234</span>
+                    </div>
+                </div>
+                <button type="button" onclick="autoFillCredentials()" class="bg-amber-200/80 hover:bg-amber-300/80 text-amber-900 font-bold px-2 py-1 rounded text-[11px] transition">
+                    자동 입력
+                </button>
+            </div>
+
+            <form onsubmit="submitAdminLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">관리자 아이디</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-user text-xs"></i>
+                        </div>
+                        <input type="text" id="adminIdInput" required placeholder="아이디 입력 (admin)" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">비밀번호</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-lock text-xs"></i>
+                        </div>
+                        <input type="password" id="adminPasswordInput" required placeholder="비밀번호 입력 (1234)" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs pt-1">
+                    <label class="flex items-center gap-1.5 cursor-pointer text-slate-600">
+                        <input type="checkbox" id="rememberSessionCheck" checked class="rounded border-slate-300 text-amber-500 focus:ring-amber-400">
+                        <span>로그인 상태 유지</span>
+                    </label>
+                </div>
+
+                <div id="authErrorMessage" class="hidden text-xs text-rose-500 font-medium text-center bg-rose-50 p-2 rounded-lg border border-rose-200">
+                    아이디 또는 비밀번호가 올바르지 않습니다.
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeAdminAuthModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-200 transition">취소</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-xl transition shadow-sm">로그인</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Change Admin Credentials -->
+    <div id="adminChangeCredsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative">
+            <button onclick="closeChangeCredsModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-base">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-3 text-xl shadow-sm">
+                <i class="fa-solid fa-user-gear"></i>
+            </div>
+            <h3 class="font-extrabold text-slate-900 text-lg text-center mb-1">관리자 계정 정보 변경</h3>
+            <p class="text-xs text-slate-500 text-center mb-4">로그인에 사용할 관리자 ID와 비밀번호를 변경합니다.</p>
+
+            <form onsubmit="submitChangeCreds(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">현재 비밀번호 <span class="text-rose-500">*</span></label>
+                    <input type="password" id="currentPasswordInput" required placeholder="현재 비밀번호 입력" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div class="pt-2 border-t border-slate-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">새 관리자 ID <span class="text-rose-500">*</span></label>
+                    <input type="text" id="newAdminIdInput" required placeholder="새 관리자 ID 입력" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">새 비밀번호 <span class="text-rose-500">*</span></label>
+                    <input type="password" id="newPasswordInput" required placeholder="새 비밀번호 입력 (4자 이상)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">새 비밀번호 확인 <span class="text-rose-500">*</span></label>
+                    <input type="password" id="confirmPasswordInput" required placeholder="새 비밀번호 재입력" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div id="changeCredsErrorMessage" class="hidden text-xs text-rose-500 font-medium text-center bg-rose-50 p-2 rounded-lg border border-rose-200">
+                    오류 메시지
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeChangeCredsModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-200 transition">취소</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-xl transition shadow-sm">변경 저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Delete Confirmation -->
+    <div id="deleteConfirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-1" id="deleteModalTitle">정말 삭제하시겠습니까?</h3>
+            <p class="text-xs text-slate-500 mb-5" id="deleteModalDesc">삭제된 항목은 복구할 수 없습니다.</p>
+            <div class="flex gap-2">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-200 transition">취소</button>
+                <button id="confirmDeleteBtn" class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl transition">삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Overlay -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="font-medium text-slate-600 mb-1">개발자 웹앱 URL 통합 관리 포털</p>
+            <p class="text-slate-400">© 2026 Developer Tool Portal. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Default Sample Data matching the exact categories & tools from image
+        const DEFAULT_CATEGORIES = [
+            { id: "cat-1", title: "개발자 변환 도구", icon: "fa-solid fa-code" },
+            { id: "cat-2", title: "텍스트와 문서 도구", icon: "fa-solid fa-file-signature" },
+            { id: "cat-3", title: "SEO와 마케팅 도구", icon: "fa-solid fa-magnifying-glass-location" }
+        ];
+
+        const DEFAULT_APPS = [
+            // Category 1: 개발자 변환 도구
+            { id: "app-1", categoryId: "cat-1", title: "CSV to JSON", description: "CSV 데이터를 JSON 배열 또는 헤더 기반 객체 목록으로 변환합니다.", url: "https://example.com/csv-to-json", icon: "fa-file-code", color: "text-indigo-600", favorite: false },
+            { id: "app-2", categoryId: "cat-1", title: "cURL 변환기", description: "cURL converter처럼 API cURL 명령을 JavaScript, Python 등의 코드로 변환...", url: "https://example.com/curl-converter", icon: "fa-code", color: "text-slate-700", favorite: false },
+            { id: "app-3", categoryId: "cat-1", title: "JSON to CSV", description: "JSON to CSV 변환기로 JSON 객체 배열을 CSV 표 데이터로 즉시 변경...", url: "https://example.com/json-to-csv", icon: "fa-database", color: "text-blue-600", favorite: false },
+            { id: "app-4", categoryId: "cat-1", title: "JSON to TOON", description: "JSON to TOON 형식으로 구조화 데이터를 더 간결하게 압축합니다.", url: "https://example.com/json-to-toon", icon: "fa-wand-magic-sparkles", color: "text-violet-600", favorite: false },
+            { id: "app-5", categoryId: "cat-1", title: "JSON to YAML", description: "JSON to YAML 변환기로 JSON 설정이나 데이터를 깔끔한 YAML로...", url: "https://example.com/json-to-yaml", icon: "fa-file-lines", color: "text-blue-600", favorite: false },
+            { id: "app-6", categoryId: "cat-1", title: "마크다운 테이블 생성기", description: "엑셀 마크다운 변환, CSV Markdown 변환, README 용 표 생성...", url: "https://example.com/markdown-table", icon: "fa-file-signature", color: "text-indigo-600", favorite: false },
+            { id: "app-7", categoryId: "cat-1", title: "SQL Formatter", description: "SQL 포맷터로 복잡한 쿼리를 브라우저에서 줄바꿈하여 가독성 있게 정렬...", url: "https://example.com/sql-formatter", icon: "fa-database", color: "text-amber-600", favorite: false },
+            { id: "app-8", categoryId: "cat-1", title: "YAML to JSON", description: "YAML to JSON 변환으로 설정 파일과 샘플 데이터를 빠르게 다룹니다.", url: "https://example.com/yaml-to-json", icon: "fa-code", color: "text-emerald-600", favorite: false },
+
+            // Category 2: 텍스트와 문서 도구
+            { id: "app-9", categoryId: "cat-2", title: "대소문자 변환기", description: "영문 텍스트를 대문자로 변환하거나 소문자로 바꾸고 첫 글자만...", url: "https://example.com/case-converter", icon: "fa-font", color: "text-blue-600", favorite: false },
+            { id: "app-10", categoryId: "cat-2", title: "마크다운 미리보기", description: "마크다운 미리보기 사이트처럼 문서를 실시간으로 렌더링...", url: "https://example.com/markdown-preview", icon: "fa-file-lines", color: "text-indigo-600", favorite: false },
+            { id: "app-11", categoryId: "cat-2", title: "중복 줄 제거기", description: "텍스트의 중복 줄과 중복 라인을 온라인에서 한 번에 지워줍니다.", url: "https://example.com/remove-duplicate-lines", icon: "fa-square-check", color: "text-rose-600", favorite: false },
+            { id: "app-12", categoryId: "cat-2", title: "AI 워터마크·공백 제거기", description: "AI 답변이나 웹에서 복사한 글에 섞인 AI 공백, 텍스트 자국 정리...", url: "https://example.com/ai-text-cleaner", icon: "fa-wand-magic-sparkles", color: "text-amber-600", favorite: false },
+            { id: "app-13", categoryId: "cat-2", title: "글자수 확인", description: "텍스트를 붙여넣으면 글자수, 공백 제외 글자수, 단어 수 측정...", url: "https://example.com/word-counter", icon: "fa-font", color: "text-blue-600", favorite: false },
+
+            // Category 3: SEO와 마케팅 도구
+            { id: "app-14", categoryId: "cat-3", title: "AI 슬러그", description: "비라틴 제목을 AI로 영어 URL 슬러그 후보로 변환해줍니다.", url: "https://example.com/ai-slug", icon: "fa-robot", color: "text-violet-600", favorite: false },
+            { id: "app-15", categoryId: "cat-3", title: "Hreflang 생성기", description: "언어 코드와 URL을 입력해 다국어 SEO용 hreflang 태그 자동 생성...", url: "https://example.com/hreflang-generator", icon: "fa-globe", color: "text-blue-600", favorite: false },
+            { id: "app-16", categoryId: "cat-3", title: "JSON-LD 생성기", description: "JSON-LD 구조화 데이터와 schema markup을 손쉽게 만듭니다.", url: "https://example.com/json-ld-generator", icon: "fa-code", color: "text-amber-600", favorite: false },
+            { id: "app-17", categoryId: "cat-3", title: "메타 태그 생성기", description: "검색과 공유 미리보기에 필요한 메타 태그 코드를 생성합니다.", url: "https://example.com/meta-tag-generator", icon: "fa-globe", color: "text-indigo-600", favorite: false },
+            { id: "app-18", categoryId: "cat-3", title: "Robots.txt 생성기", description: "검색엔진 크롤링 규칙, User-agent 차단/허용, sitemap 위치 설정...", url: "https://example.com/robots-generator", icon: "fa-robot", color: "text-slate-700", favorite: false },
+            { id: "app-19", categoryId: "cat-3", title: "사이트맵 생성기", description: "사이트맵 생성기로 URL 목록을 XML sitemap.xml 형식으로 생성...", url: "https://example.com/sitemap-generator", icon: "fa-chart-line", color: "text-emerald-600", favorite: false },
+            { id: "app-20", categoryId: "cat-3", title: "슬러그 생성기", description: "슬러그 생성기로 제목이나 문장을 URL-friendly 슬러그로 맞춤...", url: "https://example.com/slug-generator", icon: "fa-link", color: "text-blue-600", favorite: false },
+            { id: "app-21", categoryId: "cat-3", title: "UTM Builder", description: "UTM 생성기처럼 source, medium, campaign 값을 채워 마케팅 URL 생성...", url: "https://example.com/utm-builder", icon: "fa-bullhorn", color: "text-rose-600", favorite: false }
+        ];
+
+        // Global Application State
+        let categories = [];
+        let apps = [];
+        let isAdminMode = false;
+        let adminUser = null;
+        let searchQuery = "";
+        let activeCategoryId = "all";
+        let onlyFavorites = false;
+        let pendingDeleteAction = null;
+
+        // LocalStorage Keys
+        const STORAGE_KEY_CATS = "webapp_portal_categories_v2";
+        const STORAGE_KEY_APPS = "webapp_portal_apps_v2";
+        const STORAGE_KEY_AUTH = "webapp_portal_admin_session_v2";
+        const STORAGE_KEY_CREDS = "webapp_portal_admin_creds_v2";
+
+        window.addEventListener("DOMContentLoaded", () => {
+            loadData();
+            checkSavedAdminSession();
+            renderAuthHeader();
+            renderCategoryNavTabs();
+            renderPortal();
+        });
+
+        // Manage Admin Credentials
+        function getAdminCredentials() {
+            const saved = localStorage.getItem(STORAGE_KEY_CREDS);
+            if (saved) {
+                try {
+                    return JSON.parse(saved);
+                } catch (e) {}
+            }
+            return { username: "admin", password: "1234", isDefault: true };
+        }
+
+        function saveAdminCredentials(username, password, isDefault = false) {
+            const creds = { username, password, isDefault };
+            localStorage.setItem(STORAGE_KEY_CREDS, JSON.stringify(creds));
+            return creds;
+        }
+
+        function loadData() {
+            const savedCats = localStorage.getItem(STORAGE_KEY_CATS);
+            const savedApps = localStorage.getItem(STORAGE_KEY_APPS);
+
+            if (savedCats && savedApps) {
+                try {
+                    categories = JSON.parse(savedCats);
+                    apps = JSON.parse(savedApps);
+                } catch (e) {
+                    categories = [...DEFAULT_CATEGORIES];
+                    apps = [...DEFAULT_APPS];
+                }
+            } else {
+                categories = [...DEFAULT_CATEGORIES];
+                apps = [...DEFAULT_APPS];
+                saveData();
+            }
+        }
+
+        function checkSavedAdminSession() {
+            const savedSession = localStorage.getItem(STORAGE_KEY_AUTH);
+            if (savedSession) {
+                try {
+                    const parsed = JSON.parse(savedSession);
+                    if (parsed && parsed.isLoggedIn) {
+                        isAdminMode = true;
+                        adminUser = parsed.username || "admin";
+                        setAdminMode(true, false);
+                    }
+                } catch (e) {
+                    localStorage.removeItem(STORAGE_KEY_AUTH);
+                }
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(categories));
+            localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(apps));
+        }
+
+        function renderAuthHeader() {
+            const container = document.getElementById("authHeaderContainer");
+            if (isAdminMode) {
+                container.innerHTML = `
+                    <div class="flex items-center gap-2 bg-slate-100 border border-slate-200 pl-3 pr-1 py-1 rounded-xl">
+                        <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                            <span>${escapeHtml(adminUser || 'admin')}</span>
+                            <span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.2 rounded font-bold">관리자</span>
+                        </div>
+                        <button onclick="logoutAdmin()" class="px-2.5 py-1 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+                            <i class="fa-solid fa-right-from-bracket text-[11px]"></i>
+                            <span>로그아웃</span>
+                        </button>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <button onclick="openAdminAuthModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition">
+                        <i class="fa-solid fa-lock text-amber-400 text-xs"></i>
+                        <span>관리자 로그인</span>
+                    </button>
+                `;
+            }
+        }
+
+        function openAdminAuthModal() {
+            const creds = getAdminCredentials();
+            document.getElementById("adminIdInput").value = "";
+            document.getElementById("adminPasswordInput").value = "";
+            document.getElementById("authErrorMessage").classList.add("hidden");
+            
+            const hint = document.getElementById("adminAuthCredsHint");
+            if (hint) {
+                hint.innerText = creds.isDefault ? "admin / 1234 (초기 계정)" : `${creds.username} / **** (변경 완료됨)`;
+            }
+            
+            document.getElementById("adminAuthModal").classList.remove("hidden");
+        }
+
+        function closeAdminAuthModal() {
+            document.getElementById("adminAuthModal").classList.add("hidden");
+        }
+
+        function autoFillCredentials() {
+            const creds = getAdminCredentials();
+            document.getElementById("adminIdInput").value = creds.username;
+            document.getElementById("adminPasswordInput").value = creds.password;
+            document.getElementById("authErrorMessage").classList.add("hidden");
+        }
+
+        function submitAdminLogin(e) {
+            e.preventDefault();
+            const inputId = document.getElementById("adminIdInput").value.trim();
+            const inputPass = document.getElementById("adminPasswordInput").value.trim();
+            const remember = document.getElementById("rememberSessionCheck").checked;
+
+            const creds = getAdminCredentials();
+
+            if (inputId === creds.username && inputPass === creds.password) {
+                adminUser = inputId;
+                isAdminMode = true;
+
+                if (remember) {
+                    localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify({
+                        isLoggedIn: true,
+                        username: adminUser,
+                        loginAt: new Date().toISOString()
+                    }));
+                }
+
+                closeAdminAuthModal();
+                setAdminMode(true, true);
+
+                // Prompt user to change default credentials if logged in with default ones
+                if (creds.isDefault) {
+                    showToast(`초기 계정으로 로그인되었습니다. 관리자 ID와 비밀번호를 변경해 주세요.`, "info");
+                    setTimeout(() => {
+                        openChangeCredsModal();
+                    }, 500);
+                } else {
+                    showToast(`'${adminUser}' 관리자로 로그인되었습니다.`, "success");
+                }
+            } else {
+                document.getElementById("authErrorMessage").classList.remove("hidden");
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminMode = false;
+            adminUser = null;
+            localStorage.removeItem(STORAGE_KEY_AUTH);
+            setAdminMode(false, true);
+            showToast("관리자 계정에서 로그아웃되었습니다.", "info");
+        }
+
+        function setAdminMode(status, notify = false) {
+            isAdminMode = status;
+            const adminBar = document.getElementById("adminBar");
+            const roleBadge = document.getElementById("currentRoleBadge");
+            const defaultPassNotice = document.getElementById("defaultPassNotice");
+
+            const creds = getAdminCredentials();
+
+            if (isAdminMode) {
+                adminBar.classList.remove("hidden");
+                roleBadge.innerText = `관리자 (${adminUser || creds.username})`;
+                roleBadge.className = "font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200";
+
+                if (defaultPassNotice) {
+                    if (creds.isDefault) {
+                        defaultPassNotice.classList.remove("hidden");
+                    } else {
+                        defaultPassNotice.classList.add("hidden");
+                    }
+                }
+            } else {
+                adminBar.classList.add("hidden");
+                roleBadge.innerText = "일반 사용자";
+                roleBadge.className = "font-medium text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200";
+            }
+
+            renderAuthHeader();
+            renderCategoryNavTabs();
+            renderPortal();
+        }
+
+        function openChangeCredsModal() {
+            const creds = getAdminCredentials();
+            document.getElementById("currentPasswordInput").value = "";
+            document.getElementById("newAdminIdInput").value = creds.username;
+            document.getElementById("newPasswordInput").value = "";
+            document.getElementById("confirmPasswordInput").value = "";
+            document.getElementById("changeCredsErrorMessage").classList.add("hidden");
+            document.getElementById("adminChangeCredsModal").classList.remove("hidden");
+        }
+
+        function closeChangeCredsModal() {
+            document.getElementById("adminChangeCredsModal").classList.add("hidden");
+        }
+
+        function submitChangeCreds(e) {
+            e.preventDefault();
+            const currentPass = document.getElementById("currentPasswordInput").value.trim();
+            const newId = document.getElementById("newAdminIdInput").value.trim();
+            const newPass = document.getElementById("newPasswordInput").value.trim();
+            const confirmPass = document.getElementById("confirmPasswordInput").value.trim();
+            const errorMsg = document.getElementById("changeCredsErrorMessage");
+
+            const creds = getAdminCredentials();
+
+            if (currentPass !== creds.password) {
+                errorMsg.innerText = "현재 비밀번호가 올바르지 않습니다.";
+                errorMsg.classList.remove("hidden");
+                return;
+            }
+
+            if (!newId) {
+                errorMsg.innerText = "새 관리자 ID를 입력해 주세요.";
+                errorMsg.classList.remove("hidden");
+                return;
+            }
+
+            if (newPass.length < 4) {
+                errorMsg.innerText = "새 비밀번호는 최소 4자 이상이어야 합니다.";
+                errorMsg.classList.remove("hidden");
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                errorMsg.innerText = "새 비밀번호 확인이 일치하지 않습니다.";
+                errorMsg.classList.remove("hidden");
+                return;
+            }
+
+            // Save new credentials
+            saveAdminCredentials(newId, newPass, false);
+            adminUser = newId;
+
+            // Update session if active
+            const savedSession = localStorage.getItem(STORAGE_KEY_AUTH);
+            if (savedSession) {
+                try {
+                    const parsed = JSON.parse(savedSession);
+                    parsed.username = newId;
+                    localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(parsed));
+                } catch (err) {}
+            }
+
+            closeChangeCredsModal();
+            setAdminMode(true);
+            showToast("관리자 ID 및 비밀번호가 성공적으로 변경되었습니다.", "success");
+        }
+
+        function renderCategoryNavTabs() {
+            const nav = document.getElementById("categoryTabsNav");
+            let html = `
+                <button onclick="selectCategory('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${activeCategoryId === 'all' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                    전체 보기 (${apps.length})
+                </button>
+            `;
+
+            categories.forEach(cat => {
+                const catAppsCount = apps.filter(a => a.categoryId === cat.id).length;
+                const isActive = activeCategoryId === cat.id;
+                html += `
+                    <button onclick="selectCategory('${cat.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${isActive ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                        <i class="${cat.icon} text-[11px]"></i>
+                        <span>${escapeHtml(cat.title)}</span>
+                        <span class="opacity-75 text-[10px]">(${catAppsCount})</span>
+                    </button>
+                `;
+            });
+
+            if (isAdminMode) {
+                html += `
+                    <button onclick="openCategoryModal()" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-dashed border-indigo-300 text-indigo-600 hover:bg-indigo-50 transition flex items-center gap-1">
+                        <i class="fa-solid fa-plus text-[10px]"></i>
+                        <span>카테고리 추가</span>
+                    </button>
+                `;
+            }
+
+            nav.innerHTML = html;
+        }
+
+        function selectCategory(catId) {
+            activeCategoryId = catId;
+            renderCategoryNavTabs();
+            renderPortal();
+        }
+
+        function renderPortal() {
+            const container = document.getElementById("categoryGridContainer");
+            const emptyState = document.getElementById("emptyState");
+            const activeFilterBadge = document.getElementById("activeFilterBadge");
+            const portalViewTitle = document.getElementById("portalViewTitle");
+
+            const isFiltered = searchQuery.trim() !== "" || activeCategoryId !== "all" || onlyFavorites;
+            activeFilterBadge.classList.toggle("hidden", !isFiltered);
+
+            if (activeCategoryId !== "all") {
+                const activeCat = categories.find(c => c.id === activeCategoryId);
+                portalViewTitle.innerText = activeCat ? `'${activeCat.title}' 도구 목록` : "웹앱 포털 목록";
+            } else if (onlyFavorites) {
+                portalViewTitle.innerText = "즐겨찾기한 웹앱 목록";
+            } else {
+                portalViewTitle.innerText = "전체 웹앱 포털 목록";
+            }
+
+            let filteredApps = apps.filter(app => {
+                if (searchQuery.trim()) {
+                    const q = searchQuery.toLowerCase();
+                    const matchTitle = app.title.toLowerCase().includes(q);
+                    const matchDesc = (app.description || "").toLowerCase().includes(q);
+                    const matchUrl = app.url.toLowerCase().includes(q);
+                    if (!matchTitle && !matchDesc && !matchUrl) return false;
+                }
+                if (activeCategoryId !== "all" && app.categoryId !== activeCategoryId) {
+                    return false;
+                }
+                if (onlyFavorites && !app.favorite) {
+                    return false;
+                }
+                return true;
+            });
+
+            const statsText = document.getElementById("portalStatsText");
+            statsText.innerText = `등록된 총 ${categories.length}개 카테고리 / ${apps.length}개 도구 제공 중 (표시 중: ${filteredApps.length}개)`;
+
+            if (filteredApps.length === 0) {
+                container.innerHTML = "";
+                emptyState.classList.remove("hidden");
+                return;
+            } else {
+                emptyState.classList.add("hidden");
+            }
+
+            let targetCategories = categories;
+            if (activeCategoryId !== "all") {
+                targetCategories = categories.filter(c => c.id === activeCategoryId);
+            }
+
+            let html = "";
+
+            targetCategories.forEach(cat => {
+                const catApps = filteredApps.filter(a => a.categoryId === cat.id);
+                if (catApps.length === 0 && (searchQuery.trim() || onlyFavorites)) {
+                    return;
+                }
+
+                html += `
+                    <div class="bg-slate-50/60 rounded-2xl border border-slate-200/80 p-5 sm:p-6 transition hover:border-slate-300">
+                        <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-200/60">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-blue-600 flex items-center justify-center text-sm shadow-2xs">
+                                    <i class="${cat.icon}"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-800 text-base sm:text-lg">${escapeHtml(cat.title)}</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-200/70 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-full">
+                                    ${catApps.length}개 도구
+                                </span>
+                                ${isAdminMode ? `
+                                    <button onclick="editCategory('${cat.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 transition text-xs" title="카테고리 수정">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    <button onclick="confirmDeleteCategory('${cat.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition text-xs" title="카테고리 삭제">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                    <button onclick="openAppModal('${cat.id}')" class="px-2.5 py-1 bg-white border border-slate-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 text-slate-600 font-semibold text-xs rounded-lg shadow-2xs transition flex items-center gap-1">
+                                        <i class="fa-solid fa-plus text-[10px]"></i>
+                                        <span>URL 등록</span>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                            ${catApps.length > 0 ? catApps.map(app => `
+                                <div class="bg-white rounded-xl border border-slate-200/90 p-3.5 flex flex-col justify-between card-hover-effect group relative">
+                                    <div>
+                                        <div class="flex items-start justify-between gap-2 mb-2">
+                                            <a href="${escapeHtml(app.url)}" target="_blank" class="flex items-center gap-2.5 flex-1 min-w-0 hover:text-blue-600 transition">
+                                                <div class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 ${app.color || 'text-blue-600'} text-base font-bold group-hover:scale-105 transition-transform">
+                                                    <i class="fa-solid ${app.icon || 'fa-code'}"></i>
+                                                </div>
+                                                <h4 class="font-bold text-slate-900 text-sm truncate group-hover:text-blue-600 transition">
+                                                    ${escapeHtml(app.title)}
+                                                </h4>
+                                            </a>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button onclick="toggleFavorite('${app.id}')" class="p-1 text-slate-300 hover:text-amber-400 transition" title="즐겨찾기">
+                                                    <i class="fa-solid fa-star ${app.favorite ? 'text-amber-400' : ''}"></i>
+                                                </button>
+                                                ${isAdminMode ? `
+                                                    <button onclick="editApp('${app.id}')" class="p-1 text-slate-300 hover:text-blue-600 transition text-xs" title="수정">
+                                                        <i class="fa-solid fa-pen"></i>
+                                                    </button>
+                                                    <button onclick="confirmDeleteApp('${app.id}')" class="p-1 text-slate-300 hover:text-rose-600 transition text-xs" title="삭제">
+                                                        <i class="fa-solid fa-trash-can"></i>
+                                                    </button>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+                                        <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-3">
+                                            ${escapeHtml(app.description || '등록된 설명이 없습니다.')}
+                                        </p>
+                                    </div>
+                                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                                        <span class="font-mono truncate max-w-[150px]">${escapeHtml(app.url.replace(/^https?:\/\//, ''))}</span>
+                                        <a href="${escapeHtml(app.url)}" target="_blank" class="text-blue-600 hover:underline flex items-center gap-1 font-medium">
+                                            <span>열기</span>
+                                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            `).join('') : `
+                                <div class="col-span-full py-8 text-center text-xs text-slate-400 bg-white/60 rounded-xl border border-dashed border-slate-200">
+                                    이 카테고리에 등록된 웹앱이 없습니다.
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html || `
+                <div class="text-center py-12 text-slate-400 text-xs font-medium">
+                    조건에 맞는 카테고리 또는 웹앱이 없습니다.
+                </div>
+            `;
+        }
+
+        function handleSearch(val) {
+            searchQuery = val;
+            const clearBtn = document.getElementById("clearSearchBtn");
+            if (val.trim()) {
+                clearBtn.classList.remove("hidden");
+            } else {
+                clearBtn.classList.add("hidden");
+            }
+            renderPortal();
+        }
+
+        function clearSearch() {
+            searchQuery = "";
+            document.getElementById("searchInput").value = "";
+            document.getElementById("clearSearchBtn").classList.add("hidden");
+            renderPortal();
+        }
+
+        function toggleFavFilter() {
+            onlyFavorites = !onlyFavorites;
+            const btn = document.getElementById("favFilterBtn");
+            const star = document.getElementById("favStarIcon");
+
+            if (onlyFavorites) {
+                btn.classList.add("bg-amber-50", "border-amber-300", "text-amber-800");
+                star.classList.add("text-amber-500");
+            } else {
+                btn.classList.remove("bg-amber-50", "border-amber-300", "text-amber-800");
+                star.classList.remove("text-amber-500");
+            }
+            renderPortal();
+        }
+
+        function toggleFavorite(appId) {
+            const app = apps.find(a => a.id === appId);
+            if (app) {
+                app.favorite = !app.favorite;
+                saveData();
+                renderPortal();
+                showToast(app.favorite ? `'${app.title}' 즐겨찾기에 추가됨` : `'${app.title}' 즐겨찾기 해제됨`, "info");
+            }
+        }
+
+        function resetFilters() {
+            searchQuery = "";
+            document.getElementById("searchInput").value = "";
+            document.getElementById("clearSearchBtn").classList.add("hidden");
+            activeCategoryId = "all";
+            onlyFavorites = false;
+            document.getElementById("favFilterBtn").classList.remove("bg-amber-50", "border-amber-300", "text-amber-800");
+            renderCategoryNavTabs();
+            renderPortal();
+        }
+
+        function openAppModal(presetCatId = null) {
+            const modal = document.getElementById("appModal");
+            const form = document.getElementById("appForm");
+            const catSelect = document.getElementById("appCategory");
+
+            catSelect.innerHTML = categories.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join("");
+
+            form.reset();
+            document.getElementById("appId").value = "";
+            document.getElementById("appModalTitle").innerText = "새 웹앱 URL 등록";
+
+            if (presetCatId) {
+                catSelect.value = presetCatId;
+            }
+
+            modal.classList.remove("hidden");
+        }
+
+        function closeAppModal() {
+            document.getElementById("appModal").classList.add("hidden");
+        }
+
+        function editApp(appId) {
+            const app = apps.find(a => a.id === appId);
+            if (!app) return;
+
+            openAppModal();
+            document.getElementById("appModalTitle").innerText = "웹앱 정보 수정";
+            document.getElementById("appId").value = app.id;
+            document.getElementById("appCategory").value = app.categoryId;
+            document.getElementById("appTitle").value = app.title;
+            document.getElementById("appUrl").value = app.url;
+            document.getElementById("appDesc").value = app.description || "";
+            document.getElementById("appIcon").value = app.icon || "fa-code";
+            document.getElementById("appColor").value = app.color || "text-blue-600";
+        }
+
+        function saveApp(e) {
+            e.preventDefault();
+            const id = document.getElementById("appId").value;
+            const categoryId = document.getElementById("appCategory").value;
+            const title = document.getElementById("appTitle").value.trim();
+            const url = document.getElementById("appUrl").value.trim();
+            const description = document.getElementById("appDesc").value.trim();
+            const icon = document.getElementById("appIcon").value;
+            const color = document.getElementById("appColor").value;
+
+            if (id) {
+                const index = apps.findIndex(a => a.id === id);
+                if (index !== -1) {
+                    apps[index] = { ...apps[index], categoryId, title, url, description, icon, color };
+                    showToast("웹앱 정보가 수정되었습니다.", "success");
+                }
+            } else {
+                const newApp = {
+                    id: "app-" + Date.now(),
+                    categoryId,
+                    title,
+                    url,
+                    description,
+                    icon,
+                    color,
+                    favorite: false
+                };
+                apps.push(newApp);
+                showToast("새 웹앱이 등록되었습니다.", "success");
+            }
+
+            saveData();
+            closeAppModal();
+            renderCategoryNavTabs();
+            renderPortal();
+        }
+
+        function confirmDeleteApp(appId) {
+            const app = apps.find(a => a.id === appId);
+            if (!app) return;
+
+            document.getElementById("deleteModalTitle").innerText = `'${app.title}' 삭제`;
+            document.getElementById("deleteModalDesc").innerText = "이 웹앱 URL 도구를 목록에서 삭제하시겠습니까?";
+            
+            pendingDeleteAction = () => {
+                apps = apps.filter(a => a.id !== appId);
+                saveData();
+                renderCategoryNavTabs();
+                renderPortal();
+                showToast("웹앱이 삭제되었습니다.", "info");
+            };
+
+            document.getElementById("confirmDeleteBtn").onclick = () => {
+                if (pendingDeleteAction) pendingDeleteAction();
+                closeDeleteModal();
+            };
+
+            document.getElementById("deleteConfirmModal").classList.remove("hidden");
+        }
+
+        function openCategoryModal() {
+            document.getElementById("categoryForm").reset();
+            document.getElementById("categoryId").value = "";
+            document.getElementById("categoryModalTitle").innerText = "새 카테고리 추가";
+            document.getElementById("categoryModal").classList.remove("hidden");
+        }
+
+        function closeCategoryModal() {
+            document.getElementById("categoryModal").classList.add("hidden");
+        }
+
+        function editCategory(catId) {
+            const cat = categories.find(c => c.id === catId);
+            if (!cat) return;
+
+            openCategoryModal();
+            document.getElementById("categoryModalTitle").innerText = "카테고리 수정";
+            document.getElementById("categoryId").value = cat.id;
+            document.getElementById("categoryTitle").value = cat.title;
+            document.getElementById("categoryIcon").value = cat.icon;
+        }
+
+        function saveCategory(e) {
+            e.preventDefault();
+            const id = document.getElementById("categoryId").value;
+            const title = document.getElementById("categoryTitle").value.trim();
+            const icon = document.getElementById("categoryIcon").value;
+
+            if (id) {
+                const index = categories.findIndex(c => c.id === id);
+                if (index !== -1) {
+                    categories[index].title = title;
+                    categories[index].icon = icon;
+                    showToast("카테고리가 수정되었습니다.", "success");
+                }
+            } else {
+                const newCat = {
+                    id: "cat-" + Date.now(),
+                    title,
+                    icon
+                };
+                categories.push(newCat);
+                showToast("새 카테고리가 추가되었습니다.", "success");
+            }
+
+            saveData();
+            closeCategoryModal();
+            renderCategoryNavTabs();
+            renderPortal();
+        }
+
+        function confirmDeleteCategory(catId) {
+            const cat = categories.find(c => c.id === catId);
+            if (!cat) return;
+
+            const count = apps.filter(a => a.categoryId === catId).length;
+
+            document.getElementById("deleteModalTitle").innerText = `'${cat.title}' 카테고리 삭제`;
+            document.getElementById("deleteModalDesc").innerText = count > 0 
+                ? `이 카테고리에 등록된 ${count}개의 웹앱도 함께 삭제됩니다. 계속 진행할까요?` 
+                : "이 카테고리를 정말 삭제하시겠습니까?";
+
+            pendingDeleteAction = () => {
+                categories = categories.filter(c => c.id !== catId);
+                apps = apps.filter(a => a.categoryId !== catId);
+                if (activeCategoryId === catId) activeCategoryId = "all";
+                saveData();
+                renderCategoryNavTabs();
+                renderPortal();
+                showToast("카테고리가 삭제되었습니다.", "info");
+            };
+
+            document.getElementById("confirmDeleteBtn").onclick = () => {
+                if (pendingDeleteAction) pendingDeleteAction();
+                closeDeleteModal();
+            };
+
+            document.getElementById("deleteConfirmModal").classList.remove("hidden");
+        }
+
+        function closeDeleteModal() {
+            document.getElementById("deleteConfirmModal").classList.add("hidden");
+            pendingDeleteAction = null;
+        }
+
+        function exportData() {
+            const data = {
+                categories,
+                apps,
+                exportedAt: new Date().toISOString()
+            };
+            const jsonStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `webapp-portal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("포털 데이터가 백업 파일(JSON)로 저장되었습니다.", "success");
+        }
+
+        function triggerImportJSON() {
+            document.getElementById("importFileInput").click();
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (parsed.categories && parsed.apps && Array.isArray(parsed.categories)) {
+                        categories = parsed.categories;
+                        apps = parsed.apps;
+                        saveData();
+                        renderCategoryNavTabs();
+                        renderPortal();
+                        showToast("복원 데이터가 성공적으로 적용되었습니다.", "success");
+                    } else {
+                        showToast("올바르지 않은 포털 데이터 형식입니다.", "info");
+                    }
+                } catch (err) {
+                    showToast("JSON 파일 파싱 중 오류가 발생했습니다.", "info");
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = "";
+        }
+
+        function resetToDefaultData() {
+            document.getElementById("deleteModalTitle").innerText = "전체 데이터 초기화";
+            document.getElementById("deleteModalDesc").innerText = "모든 카테고리와 웹앱 URL이 초기 상태로 재설정됩니다. 진행하시겠습니까?";
+
+            pendingDeleteAction = () => {
+                categories = [...DEFAULT_CATEGORIES];
+                apps = [...DEFAULT_APPS];
+                saveData();
+                resetFilters();
+                showToast("데이터가 초기 상태로 리셋되었습니다.", "info");
+            };
+
+            document.getElementById("confirmDeleteBtn").onclick = () => {
+                if (pendingDeleteAction) pendingDeleteAction();
+                closeDeleteModal();
+            };
+
+            document.getElementById("deleteConfirmModal").classList.remove("hidden");
+        }
+
+        function showToast(msg, type = "info") {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+
+            let bgClass = "bg-slate-900 text-white";
+            let icon = '<i class="fa-solid fa-circle-info text-blue-400"></i>';
+
+            if (type === "success") {
+                bgClass = "bg-slate-900 text-white border border-emerald-500/30";
+                icon = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+            }
+
+            toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl text-xs font-medium ${bgClass} transform transition duration-300 opacity-0 translate-y-2 pointer-events-auto`;
+            toast.innerHTML = `${icon} <span>${escapeHtml(msg)}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove("opacity-0", "translate-y-2");
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-2");
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return "";
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
